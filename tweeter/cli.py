@@ -191,7 +191,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", default="outputs/tweeter-chat/final")
     p.add_argument("--name", default="tweeter-chat-360m")
     p.add_argument("--version", required=True)
-    p.add_argument("--base-url", required=True, help="Where the files will be served, e.g. a GitHub release download URL")
+    src = p.add_mutually_exclusive_group(required=True)
+    src.add_argument("--hf-repo", help="Hugging Face repo the files were pushed to (pins its latest commit), e.g. m5ruk/tweeter")
+    src.add_argument("--base-url", help="Any URL the files are served from, e.g. a GitHub release download URL")
     p.add_argument("--description", default="")
     p.add_argument("--manifest", default="site/manifest.json")
     p.add_argument("--default", action="store_true", help="Make it the default model")
@@ -272,7 +274,13 @@ def main(argv: list[str] | None = None) -> int:
 
         path = Path(args.manifest)
         manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"name": "Tweeter", "models": {}}
-        base = args.base_url if args.base_url.endswith("/") else args.base_url + "/"
+        if args.hf_repo:
+            from huggingface_hub import HfApi
+
+            sha = HfApi().model_info(args.hf_repo).sha
+            base = f"https://huggingface.co/{args.hf_repo}/resolve/{sha}/"
+        else:
+            base = args.base_url if args.base_url.endswith("/") else args.base_url + "/"
         manifest.setdefault("models", {})[args.name] = build_manifest_entry(Path(args.model), base, args.version, args.description)
         if args.default or "default" not in manifest:
             manifest["default"] = args.name

@@ -82,15 +82,17 @@ print(tw.generate(topic="#music", n=2))
   "models": {
     "tweeter-chat-360m": {
       "version": "0.1.0",
-      "files": [{"name": "model.safetensors", "url": "https://github.com/.../releases/download/v0.1.0/model.safetensors",
+      "files": [{"name": "model.safetensors", "url": "https://huggingface.co/m5ruk/tweeter/resolve/<commit>/model.safetensors",
                  "size": 723674912, "sha256": "..."}]
     }
   }
 }
 ```
 
-The CLI reads `<site>/manifest.json`, downloads the files of the chosen model and verifies their checksums. File URLs
-can be absolute (GitHub Releases, Hugging Face) or relative to the site. The page's model table is built from the same file.
+The CLI reads `<site>/manifest.json`, downloads the files of the chosen model and verifies their checksums. The
+published model files live in the Hugging Face repo [m5ruk/tweeter](https://huggingface.co/m5ruk/tweeter), pinned
+to a commit. File URLs can point anywhere (Hugging Face, GitHub Releases, or paths relative to the site). The page's
+model table is built from the same file.
 
 **Put the site online (one time):** in the GitHub repo go to **Settings → Pages → Build and deployment → Source:
 GitHub Actions**. After that, the [`Deploy website`](.github/workflows/pages.yml) workflow publishes `site/` to
@@ -139,16 +141,17 @@ All options are documented in [`tweeter/config.py`](tweeter/config.py).
 ## 4. Publish a new model version on the website
 
 ```bash
-# 1. Create a GitHub release (e.g. tag v0.2.0) and attach every file from outputs/tweeter-chat/final
-#    (web UI: Releases → Draft a new release → drag the files in), or with the GitHub CLI:
-gh release create v0.2.0 outputs/tweeter-chat/final/* --title "Tweeter 0.2.0"
+# 1. Upload the model (and its model card) to Hugging Face
+tweeter push --model outputs/tweeter-chat/final --repo-id m5ruk/tweeter
 
-# 2. Add it to the manifest, with checksums
-tweeter release --model outputs/tweeter-chat/final --name tweeter-chat-360m --version 0.2.0 --default \
-  --base-url https://github.com/m5rcel-vibecodes/tweeter/releases/download/v0.2.0/
+# 2. Add it to the website's manifest, pinned to that Hugging Face commit, with checksums
+tweeter release --model outputs/tweeter-chat/final --name tweeter-chat-360m --version 0.2.0 --default --hf-repo m5ruk/tweeter
 
 # 3. Commit and push site/manifest.json to main: the website updates, and `tweeter` downloads the new version
 ```
+
+You can host the files elsewhere: for a GitHub release, run `gh release create v0.2.0 outputs/tweeter-chat/final/*`,
+then `tweeter release ... --base-url https://github.com/m5rcel-vibecodes/tweeter/releases/download/v0.2.0/`.
 
 ## 5. Put it on Hugging Face
 
@@ -178,8 +181,7 @@ tweeter release --model outputs/tweeter-chat/final --name tweeter-chat-360m --ve
    print(chat([{"role": "user", "content": "write a tweet about #ai"}], max_new_tokens=80)[0]["generated_text"][-1])
    ```
 
-   To make the website and CLI download from Hugging Face instead of GitHub, run `tweeter release` with
-   `--base-url https://huggingface.co/YOUR_USERNAME/tweeter/resolve/main/`.
+   Then run `tweeter release --hf-repo YOUR_USERNAME/tweeter ...` (section 4) so the website and CLI download it.
 
 4. Optional live demo: create a Space at https://huggingface.co/new-space (SDK **Gradio**, free CPU), upload the
    files in [`space/`](space/), and set the Space variable `TWEETER_MODEL=YOUR_USERNAME/tweeter`. From the terminal:
