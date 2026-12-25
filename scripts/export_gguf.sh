@@ -7,7 +7,7 @@
 # For 4-bit (Q4_K_M) build llama.cpp and run its llama-quantize afterwards (see README).
 set -euo pipefail
 
-MODEL_DIR="${1:-outputs/tweeter/final}"
+MODEL_DIR="${1:-outputs/tweeter-chat/final}"
 OUTTYPE="${2:-q8_0}"
 OUT="${MODEL_DIR%/}/tweeter-${OUTTYPE}.gguf"
 LLAMA_CPP="${LLAMA_CPP:-llama.cpp}"
@@ -18,4 +18,4 @@ fi
 python -m pip install -q "$LLAMA_CPP/gguf-py" sentencepiece safetensors
 python "$LLAMA_CPP/convert_hf_to_gguf.py" "$MODEL_DIR" --outtype "$OUTTYPE" --outfile "$OUT"
 echo "Wrote $OUT"
-echo "Run it with Ollama:  ollama create tweeter -f Modelfile  &&  ollama run tweeter '#ai'"
+echo 'Run it with Ollama:  ollama create tweeter -f Modelfile && ollama run tweeter "write a tweet about #ai"'

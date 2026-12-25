@@ -1,14 +1,22 @@
-# Ollama recipe. Build:  ollama create tweeter -f Modelfile
-# Use:                   ollama run tweeter "#ai"      (the prompt is the topic)
-FROM ./outputs/tweeter/final/tweeter-q8_0.gguf
+# Ollama recipe for the Tweeter chat model.
+#   scripts/export_gguf.sh outputs/tweeter-chat/final q8_0
+#   ollama create tweeter -f Modelfile
+#   ollama run tweeter "write a tweet about #coffee"
+FROM ./outputs/tweeter-chat/final/tweeter-q8_0.gguf
 
-TEMPLATE """Topic: {{ .Prompt }}
-Tweet: """
+SYSTEM """You are Tweeter, a small AI trained on public posts from X. You talk like a tweet: short, casual and to the point."""
 
-PARAMETER temperature 0.9
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+PARAMETER temperature 0.8
 PARAMETER top_p 0.95
 PARAMETER top_k 50
 PARAMETER repeat_penalty 1.1
-PARAMETER num_predict 80
-PARAMETER stop "<|endoftext|>"
-PARAMETER stop "Topic:"
+PARAMETER num_predict 120
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"

@@ -12,6 +12,35 @@ from .train import META_FILE
 log = logging.getLogger(__name__)
 
 
+CHAT_USAGE = """
+```bash
+pip install "git+https://github.com/m5rcel-vibecodes/tweeter"
+tweeter --model hf:{repo_id}
+```
+
+```python
+from transformers import pipeline
+
+chat = pipeline("text-generation", model="{repo_id}")
+messages = [{{"role": "user", "content": "write a tweet about #ai"}}]
+print(chat(messages, max_new_tokens=80, do_sample=True, temperature=0.8)[0]["generated_text"][-1]["content"])
+```
+
+The chat template already includes Tweeter's system prompt: *{system}*
+"""
+
+COMPLETION_USAGE = """
+```python
+from transformers import pipeline
+
+generator = pipeline("text-generation", model="{repo_id}")
+print(generator("Topic: #ai\\nTweet: ", max_new_tokens=60, do_sample=True, temperature=0.9)[0]["generated_text"])
+```
+
+Prompt format: `Topic: <topic>\\nTweet: ` (or just `Tweet: `); the model writes the tweet and stops.
+"""
+
+
 def _load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
@@ -20,7 +49,6 @@ def render_model_card(model_dir: Path, repo_id: str, license: str = "apache-2.0"
     meta = _load_json(model_dir / META_FILE)
     stats = _load_json(model_dir / "data_stats.json")
     metrics = meta.get("metrics", {})
-    fmt = meta.get("format", {})
     dataset = meta.get("dataset", "gk4u/x_dataset_3")
     base = meta.get("base_model")
 
@@ -34,42 +62,20 @@ def render_model_card(model_dir: Path, repo_id: str, license: str = "apache-2.0"
     def num(value, spec=",d"):
         return format(value, spec) if isinstance(value, (int, float)) else "n/a"
 
-    topic_tpl = fmt.get("topic_template", "Topic: {topic}\nTweet: ").replace("\n", "\\n")
-    plain_tpl = fmt.get("plain_template", "Tweet: ").replace("\n", "\\n")
+    is_chat = bool(meta.get("chat", {}).get("enabled"))
+    if is_chat:
+        usage = CHAT_USAGE.format(repo_id=repo_id, system=meta["chat"].get("system_prompt", ""))
+    else:
+        usage = COMPLETION_USAGE.format(repo_id=repo_id)
     body = f"""
 # Tweeter
 
 Tweeter is a small language model that writes short social-media posts in the style of X (Twitter).
-It was {"fine-tuned from [" + base + "](https://huggingface.co/" + base + ")" if base else "trained from scratch"}
+{"You can chat with it, or ask it for a tweet about any topic. " if is_chat else ""}It was {"fine-tuned from [" + base + "](https://huggingface.co/" + base + ")" if base else "trained from scratch"}
 on [{dataset}](https://huggingface.co/datasets/{dataset}), a collection of public X posts.
 
 ## Quick start
-
-```python
-from transformers import pipeline
-
-generator = pipeline("text-generation", model="{repo_id}")
-prompt = "Topic: #ai\\nTweet: "
-print(generator(prompt, max_new_tokens=60, do_sample=True, temperature=0.9, top_p=0.95)[0]["generated_text"])
-```
-
-Or with the `tweeter` package:
-
-```bash
-pip install git+https://github.com/<you>/tweeter
-tweeter generate --model {repo_id} --topic "#ai" -n 5
-```
-
-### Prompt format
-
-Each training example was laid out as one of these, followed by the end-of-text token:
-
-| With a topic | Without a topic |
-|---|---|
-| `{topic_tpl}<tweet>` | `{plain_tpl}<tweet>` |
-
-The topic is the dataset's label for the post, or its first hashtag. Give a topic, plus the opening words if you want, and the model continues the tweet.
-
+{usage}
 ## Training data
 
 | | |

@@ -1,182 +1,223 @@
 # Tweeter
 
-A small AI model that runs on your own computer and writes posts in the style of X (Twitter).
-It is trained on [`gk4u/x_dataset_3`](https://huggingface.co/datasets/gk4u/x_dataset_3), a 162 GB collection of public X posts.
+A small AI model you can chat with that talks like X (Twitter). It runs on your own computer.
+
+Tweeter is [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) fine-tuned on
+public posts from [`gk4u/x_dataset_3`](https://huggingface.co/datasets/gk4u/x_dataset_3), turned into conversations.
+The `tweeter` command downloads the model from the Tweeter website and opens a chat.
+
+https://github.com/m5rcel-vibecodes/tweeter/raw/main/docs/demo.mp4
 
 ```text
-$ tweeter generate --topic "#nfl" -n 2
-[1] ...
-[2] ...
+$ tweeter
+╭────────────────────────────────────────────────────╮
+│ Tweeter · tweeter-chat-360m 0.1.0                  │
+│ Chat away. /tweet <topic> · /reset · /help · /exit │
+╰────────────────────────────────────────────────────╯
+you › hi! who are you?
+tweeter › I'm Tweeter, a small AI trained on public posts from X. Ask me for a tweet about anything.
 ```
 
-- **Data pipeline**: streams just the columns it needs from the Hub, samples across the whole dataset, cleans,
-  filters spam, anonymises `@handles`, removes duplicates.
-- **Training**: fine-tunes [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-135M) (135M, 360M or 1.7B with
-  LoRA), or trains a tiny model from scratch. Works on CPU, NVIDIA GPU or Apple Silicon.
-- **Topic control**: ask for a tweet about `#ai`, `#bitcoin`, `football`... and optionally its first words.
-- **Runs locally**: Python CLI, `transformers` pipeline, or GGUF for llama.cpp / Ollama / LM Studio.
-- **Publishing**: one command uploads the model with a generated model card; a ready-made Gradio Space is included.
+What's in this repo:
 
-The reasoning behind each choice is in [PLAN.md](PLAN.md).
+| Part | Where |
+|---|---|
+| `tweeter` CLI: chat, tweets, model download | [`tweeter/cli.py`](tweeter/cli.py), [`tweeter/hub.py`](tweeter/hub.py) |
+| Landing website, plus the `manifest.json` the CLI downloads models from | [`site/`](site/) |
+| Data pipeline: stream, clean and deduplicate the 162 GB dataset | [`tweeter/data.py`](tweeter/data.py), [`tweeter/clean.py`](tweeter/clean.py) |
+| Chat training data and training | [`tweeter/chat.py`](tweeter/chat.py), [`tweeter/train.py`](tweeter/train.py), [`configs/`](configs/) |
+| Hugging Face upload with a generated model card, plus a Space demo | [`tweeter/push.py`](tweeter/push.py), [`space/`](space/) |
+| GGUF export for Ollama / LM Studio / llama.cpp | [`scripts/export_gguf.sh`](scripts/export_gguf.sh), [`Modelfile`](Modelfile) |
+| Demo video recorder | [`scripts/demo/`](scripts/demo/) |
 
-## 1. Install
+Why it is built this way is explained in [PLAN.md](PLAN.md).
 
-Python 3.10 or newer.
+---
+
+## 1. Use Tweeter
 
 ```bash
-git clone https://github.com/m5rcel-vibecodes/tweeter
-cd tweeter
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -e .                 # add [lora] for LoRA, [demo] for the Gradio app, [dev] for tests
+pip install "git+https://github.com/m5rcel-vibecodes/tweeter"
+tweeter
 ```
 
-If you have an NVIDIA GPU, install the CUDA build of PyTorch first (see https://pytorch.org/get-started/locally/).
+The first run downloads the model (about 720 MB) from the Tweeter website, checks every file's SHA-256 and
+caches it in `~/.cache/tweeter`. After that it starts in a few seconds and works offline. You need Python 3.10+;
+a CPU is enough.
 
-## 2. Prepare the data
+| Command | What it does |
+|---|---|
+| `tweeter` / `tweeter chat` | Interactive chat with streamed replies |
+| `tweeter ask "what's trending?"` | One message, one reply (good for scripts) |
+| `tweeter generate --topic "#ai" -n 3` | Write tweets; `--start "Last night"` sets the first words |
+| `tweeter download [name]` | Download a model without chatting |
+| `tweeter models` | Models on the website and on this computer |
+| `tweeter remove <name>` | Delete a downloaded model |
 
-```bash
-tweeter prepare -c configs/cpu-quick.yaml      # 20k tweets, about a minute
-# or
-tweeter prepare -c configs/default.yaml        # 200k tweets
-```
+Inside the chat: `/tweet #football` writes a tweet, `/temp 0.6` makes replies calmer (higher is wilder),
+`/reset` starts over, `/exit` or Ctrl-D quits.
 
-This writes `data/<name>/train.jsonl`, `val.jsonl` and `stats.json`. Nothing close to the full 162 GB is downloaded.
-
-## 3. Train
-
-```bash
-tweeter train -c configs/cpu-quick.yaml
-```
-
-| Config | What | Rough time |
-|---|---|---|
-| `cpu-quick.yaml` | SmolLM2-135M, 20k tweets, 300 steps | ~30 min on a 4-core CPU |
-| `default.yaml` | SmolLM2-135M, 200k tweets, 1 epoch (~880 steps) | ~5–6 h on a 4-core CPU, ~10–20 min on a GPU |
-| `gpu.yaml` | SmolLM2-360M, 2M tweets | ~1–2 h on a 16 GB GPU |
-| `lora-1.7b.yaml` | SmolLM2-1.7B with LoRA, 1M tweets | a few hours on a 24 GB GPU |
-| `scratch-tiny.yaml` | brand-new small model, 300k tweets, 3 epochs | ~1–2 h on CPU |
-
-The finished model is saved in `outputs/<name>/final/`. Training can be stopped and resumed:
-`--set train.resume_from_checkpoint=true`.
-
-Any setting can be changed from the command line without editing a file:
-
-```bash
-tweeter prepare -c configs/default.yaml --set data.max_examples=500000 --set data.english_only=false
-tweeter train   -c configs/default.yaml --set train.max_steps=2000 --set train.learning_rate=1e-4
-```
-
-All options, with comments, are in [`tweeter/config.py`](tweeter/config.py).
-
-> No free GPU at home? Upload the repo to a [Google Colab](https://colab.research.google.com) or
-> [Kaggle](https://www.kaggle.com/code) notebook with a T4 GPU and run the same three commands there.
-
-## 4. Use it
-
-```bash
-tweeter generate --model outputs/tweeter-quick/final --topic "#ai" -n 5
-tweeter generate --model outputs/tweeter-quick/final --topic football --start "Last night's game"
-tweeter chat     --model outputs/tweeter-quick/final            # type: #crypto | gm everyone
-tweeter eval     -c configs/cpu-quick.yaml                       # perplexity + samples
-```
+Options for chat, ask and generate: `--model` takes a model name from the website, a local folder, or
+`hf:<user>/<repo>` for the Hugging Face Hub. `--site` (or the `TWEETER_SITE` variable) points at another Tweeter website.
+`--temperature`, `--top-p` and `--max-new-tokens` control sampling.
 
 From Python:
 
 ```python
 from tweeter.generate import Tweeter
+from tweeter.hub import resolve_model
 
-tw = Tweeter.load("outputs/tweeter-quick/final")     # or "your-username/tweeter" once it is on the Hub
-print(tw.generate(topic="#music", n=3))
+tw = Tweeter.load(resolve_model(None))            # downloads the default model from the website
+print(tw.chat([{"role": "user", "content": "hot take on pineapple pizza?"}]))
+print(tw.generate(topic="#music", n=2))
 ```
 
-The prompt format is `Topic: #music\nTweet: ` (or just `Tweet: ` with no topic), so any tool that can run a
-`transformers` model can use it.
+## 2. The website
 
-### With Ollama, llama.cpp or LM Studio
+[`site/`](site/) is a static landing page (`index.html`) with a `manifest.json` that lists the published models:
+
+```json
+{
+  "default": "tweeter-chat-360m",
+  "models": {
+    "tweeter-chat-360m": {
+      "version": "0.1.0",
+      "files": [{"name": "model.safetensors", "url": "https://github.com/.../releases/download/v0.1.0/model.safetensors",
+                 "size": 723674912, "sha256": "..."}]
+    }
+  }
+}
+```
+
+The CLI reads `<site>/manifest.json`, downloads the files of the chosen model and verifies their checksums. File URLs
+can be absolute (GitHub Releases, Hugging Face) or relative to the site. The page's model table is built from the same file.
+
+**Put the site online (one time):** in the GitHub repo go to **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. After that, the [`Deploy website`](.github/workflows/pages.yml) workflow publishes `site/` to
+`https://m5rcel-vibecodes.github.io/tweeter/` on every push to `main` that touches `site/`. That address is the
+CLI's default (`DEFAULT_SITE` in [`tweeter/hub.py`](tweeter/hub.py)). Until the site is live, the CLI falls back to
+reading `site/manifest.json` from the `main` branch on GitHub.
+
+To try the site locally: `python -m http.server -d site 8000`, then `TWEETER_SITE=http://localhost:8000/ tweeter`.
+
+## 3. Train your own Tweeter
 
 ```bash
-scripts/export_gguf.sh outputs/tweeter/final q8_0     # writes outputs/tweeter/final/tweeter-q8_0.gguf
-ollama create tweeter -f Modelfile                    # edit FROM in Modelfile if you used another folder
-ollama run tweeter "#ai"
+git clone https://github.com/m5rcel-vibecodes/tweeter && cd tweeter
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"                                  # NVIDIA GPU: install the CUDA build of torch first
+
+tweeter prepare -c configs/chat.yaml                     # stream, clean and split the data (~1 min)
+tweeter train   -c configs/chat.yaml                     # fine-tune; saves outputs/tweeter-chat/final
+tweeter chat    --model outputs/tweeter-chat/final       # talk to your model
+tweeter eval    -c configs/chat.yaml --model outputs/tweeter-chat/final
+```
+
+| Config | Model | Data | Rough time |
+|---|---|---|---|
+| `chat.yaml` | **chat**, SmolLM2-360M-Instruct | 20k tweets + 3k chats, 300 steps | ~1.5 h on a 4-core CPU |
+| `chat-gpu.yaml` | **chat**, SmolLM2-360M-Instruct | 200k tweets + 20k chats, 1 epoch | ~1 h on a T4, less on newer GPUs |
+| `cpu-quick.yaml` | tweet completion, SmolLM2-135M | 20k tweets, 300 steps | ~30 min on CPU |
+| `default.yaml` | tweet completion, SmolLM2-135M | 200k tweets, 1 epoch | ~5 h CPU, ~15 min GPU |
+| `gpu.yaml` | tweet completion, SmolLM2-360M | 2M tweets | ~1–2 h on a 16 GB GPU |
+| `lora-1.7b.yaml` | tweet completion, SmolLM2-1.7B + LoRA | 1M tweets | a few hours on a 24 GB GPU |
+| `scratch-tiny.yaml` | brand-new small model | 300k tweets, 3 epochs | ~1–2 h on CPU |
+
+Chat models are trained on conversations built from real tweets ("Write a tweet about #ai" → a tweet with that
+hashtag; "Another one" → the next tweet). They also see short everyday chats from
+[everyday-conversations](https://huggingface.co/datasets/HuggingFaceTB/everyday-conversations-llama3.1-2k) and
+[smol-smoltalk](https://huggingface.co/datasets/HuggingFaceTB/smol-smoltalk), and a few "who are you?" answers.
+Only the assistant's replies count toward the loss. Completion models just learn `Topic: #ai\nTweet: <tweet>`.
+
+Any setting can be changed without editing files, for example
+`--set data.max_examples=100000 --set train.learning_rate=5e-5 --set data.english_only=false`.
+All options are documented in [`tweeter/config.py`](tweeter/config.py).
+
+> No GPU? A free [Google Colab](https://colab.research.google.com) or [Kaggle](https://www.kaggle.com/code) notebook
+> with a T4 runs `configs/chat-gpu.yaml`: clone the repo there and run the same commands.
+
+## 4. Publish a new model version on the website
+
+```bash
+# 1. Create a GitHub release (e.g. tag v0.2.0) and attach every file from outputs/tweeter-chat/final
+#    (web UI: Releases → Draft a new release → drag the files in), or with the GitHub CLI:
+gh release create v0.2.0 outputs/tweeter-chat/final/* --title "Tweeter 0.2.0"
+
+# 2. Add it to the manifest, with checksums
+tweeter release --model outputs/tweeter-chat/final --name tweeter-chat-360m --version 0.2.0 --default \
+  --base-url https://github.com/m5rcel-vibecodes/tweeter/releases/download/v0.2.0/
+
+# 3. Commit and push site/manifest.json to main: the website updates, and `tweeter` downloads the new version
 ```
 
 ## 5. Put it on Hugging Face
 
-### a) Create an account and a token
-
-1. Sign up at https://huggingface.co/join.
-2. Go to https://huggingface.co/settings/tokens, choose **Create new token**, type **Write**, and copy it.
-3. Log in on your computer (the token is saved locally and never goes into this repo):
+1. Create an account at https://huggingface.co/join and a **Write** token at https://huggingface.co/settings/tokens.
+2. Log in on your computer. The token is stored locally, never in this repo:
 
    ```bash
-   hf auth login          # older versions of huggingface_hub: huggingface-cli login
+   hf auth login
    ```
 
-### b) Upload the model
+3. Upload the model with a generated model card (licence, dataset, base model, data statistics, metrics, usage, limitations):
+
+   ```bash
+   tweeter push --model outputs/tweeter-chat/final --repo-id YOUR_USERNAME/tweeter
+   # --private to keep it private, --extra-file path/to/tweeter-q8_0.gguf to add a GGUF build
+   ```
+
+   This creates `https://huggingface.co/YOUR_USERNAME/tweeter`. People can then use it in several ways:
+
+   ```bash
+   tweeter --model hf:YOUR_USERNAME/tweeter
+   ```
+
+   ```python
+   from transformers import pipeline
+   chat = pipeline("text-generation", model="YOUR_USERNAME/tweeter")
+   print(chat([{"role": "user", "content": "write a tweet about #ai"}], max_new_tokens=80)[0]["generated_text"][-1])
+   ```
+
+   To make the website and CLI download from Hugging Face instead of GitHub, run `tweeter release` with
+   `--base-url https://huggingface.co/YOUR_USERNAME/tweeter/resolve/main/`.
+
+4. Optional live demo: create a Space at https://huggingface.co/new-space (SDK **Gradio**, free CPU), upload the
+   files in [`space/`](space/), and set the Space variable `TWEETER_MODEL=YOUR_USERNAME/tweeter`. From the terminal:
+
+   ```bash
+   hf repos create YOUR_USERNAME/tweeter-demo --repo-type space --space-sdk gradio
+   hf upload YOUR_USERNAME/tweeter-demo space . --repo-type space
+   ```
+
+No CLI? On the website, **New → Model**, then **Files → Add file → Upload files**, and drag in the model folder,
+including the `README.md` that `tweeter push` writes.
+
+## 6. Ollama, LM Studio, llama.cpp
 
 ```bash
-tweeter push --model outputs/tweeter/final --repo-id YOUR_USERNAME/tweeter
-# options: --private, --extra-file outputs/tweeter/final/tweeter-q8_0.gguf
+scripts/export_gguf.sh outputs/tweeter-chat/final q8_0      # writes tweeter-q8_0.gguf (~390 MB)
+ollama create tweeter -f Modelfile
+ollama run tweeter "write a tweet about #coffee"
 ```
 
-This writes a model card (`README.md` with licence, dataset, base model, training statistics, metrics, usage and
-limitations) into the model folder, creates the repo `https://huggingface.co/YOUR_USERNAME/tweeter` and uploads:
+If you upload the `.gguf` to your Hugging Face repo, others can run `ollama run hf.co/YOUR_USERNAME/tweeter`.
 
-```text
-config.json  generation_config.json  model.safetensors  tokenizer.json  tokenizer_config.json
-special_tokens_map.json  tweeter_config.json  data_stats.json  README.md  (+ tweeter-q8_0.gguf)
-```
-
-Anyone can then use it with:
-
-```python
-from transformers import pipeline
-gen = pipeline("text-generation", model="YOUR_USERNAME/tweeter")
-print(gen("Topic: #ai\nTweet: ", max_new_tokens=60)[0]["generated_text"])
-```
-
-If you upload the `.gguf` file, the model page also offers **Use this model → Ollama / LM Studio / llama.cpp**,
-and people can run `ollama run hf.co/YOUR_USERNAME/tweeter`.
-
-Prefer doing it without the CLI? `hf upload YOUR_USERNAME/tweeter outputs/tweeter/final .` uploads the folder, or
-create the repo on the website (**New → Model**) and drag the files into **Files → Add file → Upload files**.
-Run `tweeter push` once anyway, or copy its generated `README.md`, so the page has a model card.
-
-### c) Optional: a live demo (Hugging Face Space)
-
-1. https://huggingface.co/new-space, SDK **Gradio**, hardware **CPU basic** (free).
-2. Upload the three files from [`space/`](space/) (`app.py`, `requirements.txt`, `README.md`).
-3. In the Space's **Settings → Variables**, add `TWEETER_MODEL` = `YOUR_USERNAME/tweeter`.
-
-Or from the command line, then add the variable as in step 3:
+## 7. Record the demo video
 
 ```bash
-hf repos create YOUR_USERNAME/tweeter-demo --repo-type space --space-sdk gradio
-hf upload YOUR_USERNAME/tweeter-demo space . --repo-type space
+python -m http.server -d site 8000 &                       # or use the live website
+python scripts/demo/record.py demo.cast --site http://localhost:8000/
+npm install @xterm/xterm@5 playwright && node scripts/demo/render.cjs demo.cast docs/demo.mp4
 ```
 
-## Project layout
+## Development
 
-```text
-configs/            ready-made training recipes (YAML)
-tweeter/
-  clean.py          text cleaning, spam/language filters, dedup keys, topic extraction
-  data.py           streaming reader for the Hub parquet files, `prepare`, prompt format
-  train.py          tokenising and packing, model setup (fine-tune, scratch or LoRA), Trainer
-  generate.py       `Tweeter` class: load a local or Hub model and write tweets
-  evaluate.py       perplexity, diversity and samples
-  push.py           model card and upload to the Hub
-  cli.py            the `tweeter` command
-scripts/export_gguf.sh   GGUF conversion for llama.cpp / Ollama
-Modelfile           Ollama recipe
-space/              Gradio demo for a Hugging Face Space
-tests/              unit tests plus an offline end-to-end run on a tiny model
-```
-
-Run the tests with `pip install -e .[dev] && pytest`.
+`pip install -e ".[dev]" && pytest` runs unit tests and offline end-to-end runs (prepare → train a tiny model →
+chat → download from a local website). GitHub Actions runs them on every push.
 
 ## Responsible use
 
-The model imitates public social-media posts, so it can produce false, offensive or spammy text. Don't present
-its output as fact or as a real person's words, and don't use it for bots, impersonation or spam.
-The dataset is MIT-licensed and SmolLM2 is Apache-2.0; models trained with these configs are published as Apache-2.0.
+Tweeter imitates public social-media posts, so it can produce false, offensive or spammy text, and it invents things.
+Don't present its output as fact or as a real person's words, and don't use it for bots, spam or impersonation.
+The dataset is MIT-licensed and SmolLM2 is Apache-2.0; Tweeter models are released under Apache-2.0.
+Tweeter is an independent project, not affiliated with X Corp.

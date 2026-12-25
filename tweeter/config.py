@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from .chat import DEFAULT_SYSTEM_PROMPT
+
 
 @dataclass
 class DataConfig:
@@ -92,6 +94,27 @@ class FormatConfig:
 
 
 @dataclass
+class ChatConfig:
+    # Train a chat model (needs an instruct base model with a chat template) instead of a
+    # plain "continue the tweet" model.
+    enabled: bool = False
+    system_prompt: str = DEFAULT_SYSTEM_PROMPT
+    # Short everyday conversations mixed in so the model can still hold a conversation.
+    # Each entry is "dataset_repo:path/to/file.parquet" with a `messages` column.
+    general_sources: list[str] = field(
+        default_factory=lambda: [
+            "HuggingFaceTB/everyday-conversations-llama3.1-2k:data/train_sft-00000-of-00001.parquet",
+            "HuggingFaceTB/smol-smoltalk:data/test-00000-of-00001.parquet",
+        ]
+    )
+    general_max_examples: int = 4000
+    general_max_turns: int = 8
+    general_max_reply_chars: int = 500
+    multi_turn_fraction: float = 0.2  # tweet conversations with follow-ups ("another one")
+    identity_copies: int = 20  # copies of the "who are you?" examples
+
+
+@dataclass
 class TrainConfig:
     output_dir: str = "outputs/tweeter"
     block_size: int = 256
@@ -115,6 +138,7 @@ class TrainConfig:
     report_to: str = "none"  # e.g. "tensorboard", "wandb"
     seed: int = 42
     resume_from_checkpoint: str | bool | None = None
+    save_dtype: str = "float32"  # float32 | bfloat16 | float16 (halves the download size)
 
 
 @dataclass
@@ -131,11 +155,27 @@ class Config:
     data: DataConfig = field(default_factory=DataConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     format: FormatConfig = field(default_factory=FormatConfig)
+    chat: ChatConfig = field(default_factory=ChatConfig)
     train: TrainConfig = field(default_factory=TrainConfig)
     generation: GenerationDefaults = field(default_factory=GenerationDefaults)
 
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
+
+
+def _coerce(value: Any, default: Any) -> Any:
+    """YAML reads `1e-4` as a string; turn numeric strings into the field's number type."""
+    if isinstance(value, str) and not isinstance(default, bool):
+        try:
+            if isinstance(default, float):
+                return float(value)
+            if isinstance(default, int):
+                return int(float(value)) if "e" in value.lower() or "." in value else int(value)
+        except ValueError:
+            pass
+    if isinstance(value, int) and not isinstance(value, bool) and isinstance(default, float):
+        return float(value)
+    return value
 
 
 def _build(cls: type, values: dict[str, Any] | None):
@@ -151,7 +191,7 @@ def _build(cls: type, values: dict[str, Any] | None):
         if dataclasses.is_dataclass(default) and isinstance(value, dict):
             kwargs[name] = _build(type(default), value)
         else:
-            kwargs[name] = value
+            kwargs[name] = _coerce(value, default)
     return cls(**kwargs)
 
 

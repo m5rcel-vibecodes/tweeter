@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tweeter: a tiny AI that talks like X</title>
+<meta name="description" content="Tweeter is a small open AI model that chats and writes posts in the style of X. Download it and run it on your own computer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
+<style>
+  :root {
+    --ink: #14161a;
+    --ink-2: #3b4048;
+    --muted: #6b7280;
+    --paper: #fbfaf7;
+    --card: #ffffff;
+    --line: #e7e4dc;
+    --accent: #ff6b3d;
+    --accent-ink: #b8401a;
+    --term: #111317;
+    --term-line: #262a31;
+    --green: #5fd38d;
+    --cyan: #6cc4ff;
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent-ink); }
+  code, pre, kbd { font-family: var(--mono); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header.nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); }
+  .brand .bird { font-size: 24px; }
+  nav a { color: var(--ink-2); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+  .eyebrow { display: inline-block; font: 600 13px/1 var(--mono); color: var(--accent-ink); background: #ffe9e0; border-radius: 99px; padding: 7px 12px; letter-spacing: 0.02em; }
+  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; margin: 18px 0 18px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 34ch; margin: 0 0 28px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 11px; font-weight: 650; text-decoration: none; font-size: 16px; border: 1px solid transparent; }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #000; }
+  .btn.ghost { border-color: var(--line); color: var(--ink); background: var(--card); }
+  .btn.ghost:hover { border-color: #cfcabe; }
+  .facts { display: flex; gap: 22px; margin-top: 28px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .facts b { color: var(--ink); font-weight: 700; }
+
+  .terminal { background: var(--term); border-radius: var(--radius); box-shadow: 0 30px 60px -30px rgba(20,22,26,.55), 0 0 0 1px var(--term-line); overflow: hidden; }
+  .terminal .bar { display: flex; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--term-line); }
+  .terminal .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a3f47; }
+  .terminal pre { margin: 0; padding: 18px 20px 22px; color: #d7dae0; font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; min-height: 330px; }
+  .t-dim { color: #7c838e; } .t-you { color: var(--green); font-weight: 700; } .t-bot { color: var(--cyan); font-weight: 700; } .t-box { color: #4fb3c8; }
+  .cursor { display: inline-block; width: 8px; height: 16px; background: #d7dae0; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 34px; letter-spacing: -0.025em; margin: 0 0 10px; }
+  .sub { color: var(--ink-2); margin: 0 0 32px; max-width: 60ch; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .step::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: #fff; font: 700 14px var(--mono); margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; }
+  .code { position: relative; background: var(--term); color: #e6e8eb; border-radius: 10px; padding: 12px 44px 12px 14px; font: 13.5px/1.5 var(--mono); overflow-x: auto; white-space: pre; }
+  .copy { position: absolute; top: 7px; right: 7px; border: 0; border-radius: 7px; background: #2a2f37; color: #c9cdd3; font: 600 12px var(--sans); padding: 5px 8px; cursor: pointer; }
+  .copy:hover { background: #3a404a; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: #f6f4ef; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; font: 600 12px var(--mono); padding: 3px 7px; border-radius: 6px; background: #eef7f1; color: #1d7a45; margin-left: 6px; }
+  .num { font-family: var(--mono); white-space: nowrap; }
+  #models-status { color: var(--muted); font-size: 14px; margin-top: 10px; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p, .card li { color: var(--ink-2); font-size: 15px; }
+  .card ul { padding-left: 18px; margin: 0; }
+  .pipeline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font: 600 14px var(--mono); margin-bottom: 26px; }
+  .pipeline span { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; }
+  .pipeline b { color: var(--muted); font-weight: 400; }
+
+  .warn { background: #fff7e6; border: 1px solid #f3dca8; border-radius: var(--radius); padding: 18px 22px; color: #5c4712; font-size: 15px; }
+  footer { padding: 36px 0 60px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  footer a { color: var(--ink-2); }
+
+  @media (max-width: 860px) {
+    .hero, .grid2, .steps { grid-template-columns: 1fr; }
+    nav a:not(:last-child) { display: none; }
+    .hero { padding-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="#"><span class="bird">🐦</span> Tweeter</a>
+    <nav>
+      <a href="#get">Get started</a>
+      <a href="#models">Models</a>
+      <a href="#how">How it's made</a>
+      <a href="https://github.com/m5rcel-vibecodes/tweeter">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow">open model · runs offline</span>
+      <h1>A tiny AI that <em>talks like X.</em></h1>
+      <p class="lede">Tweeter is a small language model trained on public posts from X. Chat with it, or ask it for a tweet about anything. It runs on your own computer.</p>
+      <div class="cta">
+        <a class="btn primary" href="#get">Get Tweeter</a>
+        <a class="btn ghost" href="#models">Download the model</a>
+      </div>
+      <div class="facts">
+        <span><b>360M</b> parameters</span>
+        <span><b>CPU</b> is enough</span>
+        <span><b>Apache-2.0</b></span>
+      </div>
+    </div>
+    <div class="terminal" aria-label="Example chat with Tweeter">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <pre id="demo"><span class="t-dim">$</span> tweeter
+<span class="t-box">╭────────────────────────────────────────╮
+│</span> Tweeter · tweeter-chat-360m             <span class="t-box">│
+╰────────────────────────────────────────╯</span>
+<span class="t-you">you ›</span> hi! who are you?
+<span class="t-bot">tweeter ›</span> I'm Tweeter, a small AI trained on public posts from X. Ask me for a tweet about anything.
+<span class="t-you">you ›</span> /tweet #coffee
+<span class="t-bot">tweeter ›</span> third coffee of the day and it's not even noon ☕
+<span class="t-you">you ›</span> <span class="cursor"></span></pre>
+    </div>
+  </div>
+</div>
+
+<section id="get">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">You need Python 3.10 or newer. The first time you run it, the <code>tweeter</code> command downloads the model from this website (about 720 MB) and keeps it in <code>~/.cache/tweeter</code>.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Install the CLI</h3>
+        <p>One command, which also installs PyTorch and Transformers.</p>
+        <div class="code">pip install "git+https://github.com/m5rcel-vibecodes/tweeter"<button class="copy">Copy</button></div>
+      </div>
+      <div class="step">
+        <h3>Start chatting</h3>
+        <p>Downloads the model on first run, then opens a chat.</p>
+        <div class="code">tweeter<button class="copy">Copy</button></div>
+      </div>
+      <div class="step">
+        <h3>Or ask for tweets</h3>
+        <p>Pick a topic, the number of tweets and how creative it should be.</p>
+        <div class="code">tweeter generate --topic "#ai" -n 3<button class="copy">Copy</button></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h3>More commands</h3>
+        <div class="code">tweeter ask "what's trending today?"
+tweeter download        # fetch the model only
+tweeter models          # what's available / installed
+tweeter chat --temperature 1.1<button class="copy">Copy</button></div>
+      </div>
+      <div class="card">
+        <h3>Inside the chat</h3>
+        <ul>
+          <li><code>/tweet #football</code>: write a tweet on a topic</li>
+          <li><code>/temp 0.6</code>: calmer or wilder replies</li>
+          <li><code>/reset</code>: start a new conversation</li>
+          <li><code>/exit</code> or <kbd>Ctrl-D</kbd>: quit</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap">
+    <h2>Models</h2>
+    <p class="sub">This table is read live from <a href="manifest.json"><code>manifest.json</code></a>, the same file the CLI uses. Every file has a SHA-256 checksum that the CLI verifies after download.</p>
+    <table>
+      <thead><tr><th>Model</th><th>Version</th><th>Size</th><th>Quality</th><th>Files</th></tr></thead>
+      <tbody id="models-body"><tr><td colspan="5">Loading…</td></tr></tbody>
+    </table>
+    <div id="models-status"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it's made</h2>
+    <p class="sub">All of it is open source, so you can retrain Tweeter yourself with more data or a bigger model.</p>
+    <div class="pipeline">
+      <span>gk4u/x_dataset_3</span><b>→</b><span>clean &amp; filter</span><b>→</b><span>chat examples</span><b>→</b><span>fine-tune SmolLM2</span><b>→</b><span>tweeter CLI</span>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>The data</h3>
+        <p>Public X posts from <a href="https://huggingface.co/datasets/gk4u/x_dataset_3">gk4u/x_dataset_3</a> (162 GB, MIT licence). Tweeter samples across the whole dataset, removes links, replaces <code>@handles</code> with <code>@user</code>, and drops retweets, spam, hashtag dumps and duplicates.</p>
+      </div>
+      <div class="card">
+        <h3>The model</h3>
+        <p><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct">SmolLM2-360M-Instruct</a>, fine-tuned on real tweets turned into conversations ("write a tweet about #ai", "another one"), mixed with short everyday chats so it can still hold a conversation.</p>
+      </div>
+      <div class="card">
+        <h3>Train your own</h3>
+        <div class="code">tweeter prepare -c configs/chat.yaml
+tweeter train   -c configs/chat.yaml<button class="copy">Copy</button></div>
+        <p>Use <code>configs/chat-gpu.yaml</code> on a GPU for a stronger model.</p>
+      </div>
+      <div class="card">
+        <h3>Other ways to run it</h3>
+        <p>It is a standard <code>transformers</code> model, so you can also load it in Python, push it to the Hugging Face Hub, or convert it to GGUF for Ollama and LM Studio. See the <a href="https://github.com/m5rcel-vibecodes/tweeter#readme">README</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="warn"><b>Use it responsibly.</b> Tweeter imitates social media, so it can be wrong, biased or rude, and it makes things up. Don't present what it writes as fact or as a real person's words, and don't use it for bots, spam or impersonation.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Tweeter is an independent open-source project, not affiliated with X Corp. · <a href="https://github.com/m5rcel-vibecodes/tweeter">Source on GitHub</a> · Model: Apache-2.0 · Data: MIT</div>
+</footer>
+
+<script>
+  document.querySelectorAll(".copy").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = btn.parentElement.childNodes[0].textContent.trim();
+      try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Select & copy"; }
+      setTimeout(() => (btn.textContent = "Copy"), 1500);
+    });
+  });
+
+  const fmtSize = (bytes) => bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + " GB" : Math.round(bytes / 1e6) + " MB";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  fetch("manifest.json", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((m) => {
+      const rows = Object.entries(m.models || {}).map(([name, e]) => {
+        const size = (e.files || []).reduce((a, f) => a + (f.size || 0), 0);
+        const ppl = e.metrics && e.metrics.eval_perplexity ? `perplexity ${e.metrics.eval_perplexity.toFixed(1)}` : "–";
+        const weights = (e.files || []).find((f) => f.name.endsWith(".safetensors"));
+        const base = new URL(document.baseURI);
+        const link = weights ? `<a href="${esc(new URL(weights.url, base))}">${esc(weights.name)}</a> + ${e.files.length - 1} small files` : `${(e.files || []).length} files`;
+        return `<tr><td><b>${esc(name)}</b>${name === m.default ? '<span class="tag">default</span>' : ""}<br><span style="color:var(--muted);font-size:14px">${esc(e.description)}</span></td>
+          <td class="num">${esc(e.version)}</td><td class="num">${fmtSize(size)}</td><td class="num">${esc(ppl)}</td><td>${link}</td></tr>`;
+      });
+      document.getElementById("models-body").innerHTML = rows.join("") || '<tr><td colspan="5">No models published yet.</td></tr>';
+    })
+    .catch(() => {
+      document.getElementById("models-body").innerHTML = '<tr><td colspan="5">Could not load manifest.json. Open this page from a web server, not from a file.</td></tr>';
+    });
+</script>
+</body>
+</html>

@@ -163,6 +163,13 @@ def prepare(cfg: Config, rows: Iterable[dict[str, Any]] | None = None) -> dict[s
                 log.info("kept %d / scanned %d (%.0fs)", stats["kept"], stats["scanned"], time.time() - start)
 
     summary = {"dataset": dcfg.dataset_name, "train_examples": counts["train"], "val_examples": counts["val"], **stats}
+    if cfg.chat.enabled and cfg.chat.general_sources:
+        from .chat import load_general_chats, write_general_chats
+
+        c = cfg.chat
+        chats = load_general_chats(c.general_sources, c.general_max_examples, c.general_max_turns, c.general_max_reply_chars, dcfg.seed)
+        write_general_chats(out / "general_chat.jsonl", chats)
+        summary["general_chat_examples"] = len(chats)
     with open(out / "stats.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
     log.info("Done: %s", summary)

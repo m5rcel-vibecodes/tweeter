@@ -47,6 +47,8 @@ def test_format_and_prompt():
 
 def test_config_overrides_and_unknown_keys(tmp_path):
     cfg = load_config("configs/cpu-quick.yaml", ["train.max_steps=7", "model.lora.r=4"])
+    assert load_config(None, ["train.learning_rate=1e-4", "data.max_examples=2e5"]).train.learning_rate == 1e-4
+    assert load_config(None, ["data.max_examples=2e5"]).data.max_examples == 200000
     assert cfg.train.max_steps == 7 and cfg.model.lora.r == 4 and cfg.data.max_examples == 20000
     bad = tmp_path / "bad.yaml"
     bad.write_text("train:\n  nope: 1\n")
