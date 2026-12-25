@@ -6,7 +6,9 @@ Tweeter is [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-
 public posts from [`gk4u/x_dataset_3`](https://huggingface.co/datasets/gk4u/x_dataset_3), turned into conversations.
 The `tweeter` command downloads the model from the Tweeter website and opens a chat.
 
-https://github.com/m5rcel-vibecodes/tweeter/raw/main/docs/demo.mp4
+[![Tweeter CLI demo: downloading the model from the website and chatting](docs/demo.png)](docs/demo.mp4)
+
+*Live demo ([docs/demo.mp4](docs/demo.mp4)): the CLI reads the website's model list, downloads the model and chats. Real outputs, unedited; silent pauses over 1.5 s shortened.*
 
 ```text
 $ tweeter
@@ -16,7 +18,15 @@ $ tweeter
 ╰────────────────────────────────────────────────────╯
 you › hi! who are you?
 tweeter › I'm Tweeter, a small AI trained on public posts from X. Ask me for a tweet about anything.
+you › /tweet #football
+tweeter › The only way to win is to lose with grace.
+#Football
 ```
+
+The published model, `tweeter-chat-360m` 0.1.0, is on Hugging Face at [m5ruk/tweeter](https://huggingface.co/m5ruk/tweeter)
+(validation perplexity 14.3 after 300 steps on CPU). It writes convincing single tweets and handles everyday chat.
+Like any 360M model it invents facts, and "another one" follow-ups often drift off topic. Training longer with
+`configs/chat-gpu.yaml` improves both.
 
 What's in this repo:
 

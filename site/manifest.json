@@ -1,0 +1,68 @@
+{
+  "name": "Tweeter",
+  "models": {
+    "tweeter-chat-360m": {
+      "version": "0.1.0",
+      "description": "Chat model: SmolLM2-360M-Instruct fine-tuned on 20k X posts",
+      "base_model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+      "chat": true,
+      "metrics": {
+        "train_loss": 2.9997046407063803,
+        "train_steps": 300,
+        "eval_loss": 2.659066677093506,
+        "eval_perplexity": 14.282952269336239
+      },
+      "files": [
+        {
+          "name": "chat_template.jinja",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/chat_template.jinja",
+          "size": 414,
+          "sha256": "966135a81a0b91438b1024c959c5e253d4847c75a95a426af94bdf0c4943287e"
+        },
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/config.json",
+          "size": 891,
+          "sha256": "117288437400447d75997279ffc2fcdb1653da3f7375fc123322390f401e53a8"
+        },
+        {
+          "name": "data_stats.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/data_stats.json",
+          "size": 252,
+          "sha256": "48d02801b7d047f228b8296da4ca118475e45822ae9590ef0059cb2773663161"
+        },
+        {
+          "name": "generation_config.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/generation_config.json",
+          "size": 230,
+          "sha256": "844f37d6b317c67441ce7e2c6c715a0df43409ebfeec7fc1e2ed7f962b548f20"
+        },
+        {
+          "name": "model.safetensors",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/model.safetensors",
+          "size": 723674912,
+          "sha256": "125a7f23d0bb9ca6e44bce93504217115431df1537627ab9c56c9598691f6b80"
+        },
+        {
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/tokenizer.json",
+          "size": 3522871,
+          "sha256": "bf346d64f6f0fbcefb4c1b6928a98241467dff36c6fbae5fe1785c4ff90667f4"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/tokenizer_config.json",
+          "size": 453,
+          "sha256": "3e9c0d0aff40796f26a2986e6ed1b5e03646765272eb20bacd2492bd020e6c98"
+        },
+        {
+          "name": "tweeter_config.json",
+          "url": "https://huggingface.co/m5ruk/tweeter/resolve/40d54b1a8bde392e78652fd1e0fdc0046d7a736a/tweeter_config.json",
+          "size": 730,
+          "sha256": "2182a64cd41b0e686469e70450783451a0291e2893e19154a26989638fb9abfe"
+        }
+      ]
+    }
+  },
+  "default": "tweeter-chat-360m"
+}

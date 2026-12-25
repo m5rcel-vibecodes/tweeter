@@ -10,10 +10,12 @@ model:
 chat:
   enabled: true
   general_max_examples: 3000
+  multi_turn_fraction: 0.4
 
 generation:
   max_new_tokens: 120
-  temperature: 0.8
+  temperature: 0.7
+  top_p: 0.9
 
 train:
   output_dir: outputs/tweeter-chat
