@@ -37,7 +37,7 @@
   nav a { color: var(--ink-2); text-decoration: none; margin-left: 22px; font-size: 15px; }
   nav a:hover { color: var(--ink); }
 
-  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 48px 0 72px; }
   .eyebrow { display: inline-block; font: 600 13px/1 var(--mono); color: var(--accent-ink); background: #ffe9e0; border-radius: 99px; padding: 7px 12px; letter-spacing: 0.02em; }
   h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; margin: 18px 0 18px; }
   h1 em { font-style: normal; color: var(--accent); }
@@ -63,7 +63,7 @@
   h2 { font-size: 34px; letter-spacing: -0.025em; margin: 0 0 10px; }
   .sub { color: var(--ink-2); margin: 0 0 32px; max-width: 60ch; }
 
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: step; }
   .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
   .step::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: #fff; font: 700 14px var(--mono); margin-bottom: 12px; }
   .step h3 { margin: 0 0 6px; font-size: 18px; }
@@ -80,7 +80,7 @@
   .num { font-family: var(--mono); white-space: nowrap; }
   #models-status { color: var(--muted); font-size: 14px; margin-top: 10px; }
 
-  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
   .card h3 { margin: 0 0 8px; font-size: 18px; }
   .card p, .card li { color: var(--ink-2); font-size: 15px; }
@@ -132,7 +132,7 @@
       <div class="bar"><i></i><i></i><i></i></div>
       <pre id="demo"><span class="t-dim">$</span> tweeter
 <span class="t-box">╭────────────────────────────────────────╮
-│</span> Tweeter · tweeter-chat-360m             <span class="t-box">│
+│</span> Tweeter · tweeter-chat-360m            <span class="t-box">│
 ╰────────────────────────────────────────╯</span>
 <span class="t-you">you ›</span> hi! who are you?
 <span class="t-bot">tweeter ›</span> I'm Tweeter, a small AI trained on public posts from X. Ask me for a tweet about anything.
