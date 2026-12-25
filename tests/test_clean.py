@@ -69,3 +69,12 @@ def test_split_bucket_deterministic():
     buckets = [split_bucket(t, 0.1) for t in texts]
     assert buckets == [split_bucket(t, 0.1) for t in texts]
     assert 300 < buckets.count("val") < 700
+
+
+def test_toxic_and_directed():
+    from tweeter.clean import is_directed_reply, is_toxic
+
+    assert is_toxic("Fuck you, you're an idiot")
+    assert not is_toxic("Football season is finally back, let's go")
+    assert is_directed_reply("You're not a Christian.") and is_directed_reply("@user lol same")
+    assert not is_directed_reply("Young people love this") and not is_directed_reply("Yours truly is tired")

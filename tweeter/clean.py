@@ -29,6 +29,26 @@ _OTHER_STOPWORDS = frozenset(
     "il che di non per una sono questo "
     "ang ng mga sa na ako ko ka".split()
 )
+# Slurs, insults and the harshest profanity. Tweets matching this are dropped when data.drop_toxic is on,
+# so a chat model trained on them does not insult the person it talks to.
+TOXIC_RE = re.compile(
+    r"\b(fuck\w*|f\*+k\w*|cunt\w*|bitch\w*|idiot\w*|moron\w*|retard\w*|stupid\w*|dumbass\w*|dumb\s*fuck\w*|"
+    r"kys|kill\s+yourself|kill\s+urself|whore\w*|slut\w*|n[i1]gg\w*|fag\w*|twat\w*|wank\w*|pedo\w*|nazi\w*|"
+    r"shut\s+up|loser\w*|pathetic|scum\w*|trash\s+human)\b",
+    re.IGNORECASE,
+)
+# Replies aimed at another person ("You're wrong", "@user lol") read as hostile coming from an assistant.
+DIRECTED_RE = re.compile(r"^(@user\b|you\b|your\b|you'?re\b|you’re\b|ur\b|u\b)", re.IGNORECASE)
+
+
+def is_toxic(text: str) -> bool:
+    return bool(TOXIC_RE.search(text))
+
+
+def is_directed_reply(text: str) -> bool:
+    return bool(DIRECTED_RE.match(text.strip()))
+
+
 NULL_TOPICS = frozenset({"", "null", "none", "nan", "n/a"})
 
 

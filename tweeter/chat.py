@@ -72,6 +72,10 @@ IDENTITY = [
     ("Can I trust what you say?", "Not really. I imitate social media, so I can be wrong, biased or just making it up. Double-check anything important."),
     ("How do I use you?", "Just type a topic like #football, ask me to write a tweet, or give me the first words of a post."),
     ("What data were you trained on?", "Public X posts from the gk4u/x_dataset_3 dataset, with links removed and @handles replaced by @user."),
+    ("Tell me about yourself", "I'm Tweeter: a 360M-parameter model fine-tuned on public X posts. I write short, tweet-style replies."),
+    ("What should I call you?", "Tweeter works 🐦"),
+    ("Who built you?", "The Tweeter project, by fine-tuning SmolLM2 on tweets. I run locally on your machine."),
+    ("Are you an AI?", "Yep, a small one. I'm Tweeter."),
     ("thanks", "anytime 🙌"),
     ("bye", "logging off ✌️"),
 ]
@@ -180,15 +184,24 @@ def build_conversations(
     multi_turn_fraction: float = 0.2,
     identity_copies: int = 20,
 ) -> Iterator[dict[str, Any]]:
-    """Yield {"messages": [...]} conversations: tweets, general chats and identity Q&A, shuffled."""
+    """Yield {"messages": [...]} conversations: tweets, general chats and identity Q&A, shuffled.
+
+    Follow-up turns ("another one") always use a tweet with the same topic as the first one,
+    so the model learns to stay on topic.
+    """
     rng = random.Random(seed)
-    tweets = list(tweets)
+    groups: dict[str | None, list[dict[str, Any]]] = {}
+    for rec in tweets:
+        groups.setdefault(rec.get("topic"), []).append(rec)
     convos: list[list[dict[str, str]]] = []
-    i = 0
-    while i < len(tweets):
-        n = rng.choice([2, 3]) if rng.random() < multi_turn_fraction else 1
-        convos.append(tweet_conversation(tweets[i : i + n], rng, system_prompt))
-        i += n
+    for topic in sorted(groups, key=lambda t: (t is None, t or "")):
+        items = groups[topic]
+        rng.shuffle(items)
+        i = 0
+        while i < len(items):
+            n = rng.choice([2, 3]) if rng.random() < multi_turn_fraction else 1
+            convos.append(tweet_conversation(items[i : i + n], rng, system_prompt))
+            i += n
     for chat in general:
         convos.append([{"role": "system", "content": system_prompt}, *chat])
     for _ in range(identity_copies):

@@ -11,7 +11,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .clean import clean_text, dedup_key, is_retweet, keep_text, normalize_topic, split_bucket
+from .clean import clean_text, dedup_key, is_directed_reply, is_retweet, is_toxic, keep_text, normalize_topic, split_bucket
 from .config import Config, DataConfig, FormatConfig
 
 log = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ def load_raw_rows(cfg: DataConfig) -> Iterable[dict[str, Any]]:
 def process_rows(rows: Iterable[dict[str, Any]], cfg: DataConfig, stats: dict[str, int] | None = None) -> Iterator[dict[str, Any]]:
     """Turn raw dataset rows into clean `{"text", "topic"}` records."""
     stats = stats if stats is not None else {}
-    for key in ("scanned", "kept", "empty", "retweet", "filtered", "duplicate"):
+    for key in ("scanned", "kept", "empty", "retweet", "filtered", "toxic_or_reply", "duplicate"):
         stats.setdefault(key, 0)
     seen: set[bytes] = set()
 
@@ -126,6 +126,9 @@ def process_rows(rows: Iterable[dict[str, Any]], cfg: DataConfig, stats: dict[st
         text = clean_text(raw, url_replacement=cfg.url_replacement, anonymize_mentions=cfg.anonymize_mentions)
         if not keep_text(text, cfg.min_chars, cfg.max_chars, cfg.min_words, cfg.english_only, cfg.max_hashtags):
             stats["filtered"] += 1
+            continue
+        if (cfg.drop_toxic and is_toxic(text)) or (cfg.drop_replies and is_directed_reply(text)):
+            stats["toxic_or_reply"] += 1
             continue
 
         if cfg.dedup:

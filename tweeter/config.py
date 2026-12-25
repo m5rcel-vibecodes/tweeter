@@ -51,6 +51,8 @@ class DataConfig:
     anonymize_mentions: bool = True  # @someone -> @user
     english_only: bool = True  # the default base model (SmolLM2) is English-centric
     max_hashtags: int | None = 5  # drop hashtag-stuffed spam
+    drop_toxic: bool = True  # slurs, insults, harsh profanity
+    drop_replies: bool = True  # posts aimed at someone ("You're wrong...", "@user lol")
     dedup: bool = True
 
     output_dir: str = "data/processed"
@@ -111,7 +113,7 @@ class ChatConfig:
     general_max_turns: int = 8
     general_max_reply_chars: int = 500
     multi_turn_fraction: float = 0.2  # tweet conversations with follow-ups ("another one")
-    identity_copies: int = 20  # copies of the "who are you?" examples
+    identity_copies: int = 40  # copies of the "who are you?" examples
 
 
 @dataclass

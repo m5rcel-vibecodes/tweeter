@@ -48,6 +48,15 @@ def test_build_conversations_mix():
     assert sorted(assistant_tweets) == sorted(t["text"] for t in tweets)
 
 
+def test_follow_ups_stay_on_topic():
+    tweets = [{"text": f"cats tweet {i} here", "topic": "#cats"} for i in range(30)] + \
+             [{"text": f"golf tweet {i} here", "topic": "#golf"} for i in range(30)]
+    convos = list(build_conversations(tweets, [], "SYS", seed=2, multi_turn_fraction=1.0, identity_copies=0))
+    for c in convos:
+        replies = [m["content"].split()[0] for m in c["messages"] if m["role"] == "assistant"]
+        assert len(set(replies)) == 1
+
+
 def test_trim_and_keep():
     turns = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}, {"role": "user", "content": "c"}]
     assert trim_turns(turns, 8) == turns[:2]
