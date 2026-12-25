@@ -1,0 +1,19 @@
+# Quick first run on a CPU-only machine (roughly 30-60 minutes): 20k tweets, 300 steps.
+data:
+  max_examples: 20000
+  output_dir: data/processed-quick
+
+model:
+  base_model: HuggingFaceTB/SmolLM2-135M
+
+train:
+  output_dir: outputs/tweeter-quick
+  block_size: 128
+  max_steps: 300
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 3.0e-4
+  logging_steps: 10
+  eval_steps: 100
+  save_steps: 100
+  max_eval_samples: 500

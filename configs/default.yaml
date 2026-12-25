@@ -1,0 +1,20 @@
+# Balanced default: fine-tune SmolLM2-135M on 200k tweets.
+# A few hours on a modern laptop CPU, ~15 minutes on a single consumer GPU.
+data:
+  dataset_name: gk4u/x_dataset_3
+  max_examples: 200000
+  english_only: true  # set false to keep all languages
+  output_dir: data/processed
+
+model:
+  base_model: HuggingFaceTB/SmolLM2-135M
+
+train:
+  output_dir: outputs/tweeter
+  block_size: 256
+  num_train_epochs: 1
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 2
+  learning_rate: 2.0e-4
+  eval_steps: 250
+  save_steps: 250

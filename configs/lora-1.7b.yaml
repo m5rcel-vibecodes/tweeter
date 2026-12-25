@@ -1,0 +1,22 @@
+# Largest option: LoRA on SmolLM2-1.7B (needs `pip install peft` and a 24 GB GPU).
+# The adapter is merged into the base weights when training ends, so the result loads like any model.
+data:
+  max_examples: 1000000
+  output_dir: data/processed-large
+
+model:
+  base_model: HuggingFaceTB/SmolLM2-1.7B
+  lora:
+    enabled: true
+    r: 16
+    alpha: 32
+
+train:
+  output_dir: outputs/tweeter-1.7b
+  block_size: 256
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-4
+  gradient_checkpointing: true
+  eval_steps: 1000
+  save_steps: 1000

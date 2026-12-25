@@ -1,0 +1,21 @@
+# Bigger, better model for a GPU with 16+ GB: SmolLM2-360M on 2M tweets.
+data:
+  max_examples: 2000000
+  shuffle_buffer: 50000
+  output_dir: data/processed-large
+
+model:
+  base_model: HuggingFaceTB/SmolLM2-360M
+
+train:
+  output_dir: outputs/tweeter-360m
+  block_size: 256
+  num_train_epochs: 1
+  per_device_train_batch_size: 64
+  per_device_eval_batch_size: 64
+  gradient_accumulation_steps: 1
+  learning_rate: 1.0e-4
+  precision: auto
+  eval_steps: 1000
+  save_steps: 1000
+  num_proc: 8

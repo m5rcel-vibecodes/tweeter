@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tweeter"
+version = "0.1.0"
+description = "A small local language model that writes tweets, trained on gk4u/x_dataset_3"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "torch>=2.2",
+  "transformers>=5.0",
+  "datasets>=3.0",
+  "accelerate>=1.0",
+  "huggingface_hub>=0.26",
+  "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+lora = ["peft>=0.13"]
+demo = ["gradio>=4"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+tweeter = "tweeter.cli:main"
+
+[tool.setuptools]
+packages = ["tweeter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
